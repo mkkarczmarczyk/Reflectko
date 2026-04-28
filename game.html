@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Łamigłówka</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: rgb(60, 60, 100);
+      color: white;
+      text-align: center;
+      user-select: none;
+    }
+
+    h1 {
+      margin-top: 24px;
+      color: yellow;
+    }
+
+    #message {
+      height: 50px;
+      font-size: 42px;
+      font-weight: bold;
+      color: yellow;
+      margin: 10px;
+    }
+
+    #board {
+      display: grid;
+      justify-content: center;
+      margin: 20px auto;
+      gap: 8px;
+    }
+
+    .cell {
+      width: 70px;
+      height: 70px;
+      background: white;
+      border: 2px solid #bbb;
+      box-sizing: border-box;
+      cursor: pointer;
+    }
+
+    .empty {
+      width: 70px;
+      height: 70px;
+      visibility: hidden;
+    }
+
+    .red {
+      background: red;
+    }
+
+    .blue {
+      background: blue;
+    }
+
+    #buttons {
+      margin-top: 30px;
+    }
+
+    .color-button {
+      width: 90px;
+      height: 55px;
+      margin: 0 20px;
+      border: 3px solid black;
+      cursor: pointer;
+    }
+
+    .selected {
+      outline: 6px solid yellow;
+    }
+
+    #blueButton {
+      background: blue;
+    }
+
+    #redButton {
+      background: red;
+    }
+  </style>
+</head>
+
+<body>
+  <h1 id="title">Plansza nr 1</h1>
+
+  <div id="message"></div>
+
+  <div id="board"></div>
+
+  <div id="buttons">
+    <button id="blueButton" class="color-button selected"></button>
+    <button id="redButton" class="color-button"></button>
+  </div>
+
+  <script>
+    const LEVELS = [
+      [
+        "RRB",
+        "RBB"
+      ],
+      [
+        "RRR",
+        "R.BBB",
+        "RRR.B",
+        "..BBB"
+      ],
+     [
+    "RBBB",
+    "RRBB",
+    "RR"
+    ]
+    ];
+
+    let levelIndex = 0;
+    let selectedColor = "blue";
+    let boardState = {};
+
+    const boardElement = document.getElementById("board");
+    const titleElement = document.getElementById("title");
+    const messageElement = document.getElementById("message");
+
+    const blueButton = document.getElementById("blueButton");
+    const redButton = document.getElementById("redButton");
+
+    blueButton.addEventListener("click", function () {
+      selectedColor = "blue";
+      blueButton.classList.add("selected");
+      redButton.classList.remove("selected");
+    });
+
+    redButton.addEventListener("click", function () {
+      selectedColor = "red";
+      redButton.classList.add("selected");
+      blueButton.classList.remove("selected");
+    });
+
+    function loadLevel(index) {
+      const pattern = LEVELS[index];
+
+      boardState = {};
+      messageElement.textContent = "";
+      titleElement.textContent = "Plansza nr " + (index + 1);
+
+      const width = Math.max(...pattern.map(row => row.length));
+      const height = pattern.length;
+
+      boardElement.innerHTML = "";
+      boardElement.style.gridTemplateColumns = `repeat(${width}, 70px)`;
+      boardElement.style.gridTemplateRows = `repeat(${height}, 70px)`;
+
+      for (let y = 0; y < height; y++) {
+        const row = pattern[y];
+
+        for (let x = 0; x < width; x++) {
+          const char = row[x] || ".";
+          const key = `${x},${y}`;
+
+          const div = document.createElement("div");
+
+          if (char === ".") {
+            div.className = "empty";
+          } else {
+            div.className = "cell";
+            boardState[key] = null;
+
+            div.addEventListener("click", function () {
+              boardState[key] = selectedColor;
+
+              div.classList.remove("red", "blue");
+              div.classList.add(selectedColor);
+
+              if (checkSolution(pattern)) {
+                messageElement.textContent = "BRAWO!";
+
+                setTimeout(function () {
+                  levelIndex++;
+
+                  if (levelIndex >= LEVELS.length) {
+                    levelIndex = 0;
+                  }
+
+                  loadLevel(levelIndex);
+                }, 1000);
+              }
+            });
+          }
+
+          boardElement.appendChild(div);
+        }
+      }
+    }
+
+    function checkSolution(pattern) {
+      return (
+        matchPattern(pattern, "red", "blue") ||
+        matchPattern(pattern, "blue", "red")
+      );
+    }
+
+    function matchPattern(pattern, colorForR, colorForB) {
+      for (let y = 0; y < pattern.length; y++) {
+        const row = pattern[y];
+
+        for (let x = 0; x < row.length; x++) {
+          const char = row[x];
+          const key = `${x},${y}`;
+
+          if (char === "R") {
+            if (boardState[key] !== colorForR) {
+              return false;
+            }
+          }
+
+          if (char === "B") {
+            if (boardState[key] !== colorForB) {
+              return false;
+            }
+          }
+        }
+      }
+
+      return true;
+    }
+
+    loadLevel(levelIndex);
+  </script>
+</body>
+</html>
